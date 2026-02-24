@@ -1,0 +1,132 @@
+table {
+    width: auto;
+    margin: auto;
+    margin-top: 10px;
+    text-align: center;
+}
+
+button:hover {
+    cursor: pointer;
+}
+
+#main-table {
+    width: 70%;
+}
+
+div {
+    margin: 0px;
+}
+
+#streak {
+    width: 45px;
+}
+
+.error {
+    color: red;
+}
+
+#main-container {
+    width: 75%;
+}
+
+#main-display {
+    //width: 100%;
+    height: 40em;
+    background-color: rgb(230,230,230);
+    border-top: 3px solid gray;
+    border-left: 3px solid gray;
+    border-right: 3px solid silver;
+    border-bottom: 3px solid silver;
+    border-radius: 5px;
+    padding-left: 3em;
+    padding-right: 3em;
+    vertical-align: top;
+    overflow: auto;
+}
+
+.strong {
+    font-weight: bold;
+}
+
+.table-label {
+    font-weight: bold;
+    height: 3em;
+}
+
+#other-label {
+    width: 30%;
+    padding: 0px;
+}
+
+#other-display {
+    //width: 100%;
+    height: 37em;
+    background-color: rgb(230,230,230);
+    border-top: 3px solid gray;
+    border-left: 4px solid gray;
+    border-right: 4px solid silver;
+    border-bottom: 4px solid silver;
+    border-radius: 5px;
+    padding-left: 3em;
+    padding-right: 3em;
+    vertical-align: top;
+    overflow: auto;
+}
+
+#autocomplete {
+    position: absolute;
+    background: white;
+    border: 1px solid black;
+    padding: 0px;
+    margin: 0px;
+    display: none;
+    overflow: auto;
+    z-index: 10;
+}
+
+.suggestion {
+    overflow: hidden;
+    padding: 3px 0px 3px 6px;
+}
+    .suggestion.selected {
+        background: rgb(230,230,230);
+    }
+    .suggestion:hover {
+        background: rgb(215,215,215);
+        cursor: pointer;
+    }
+    .suggestion:active {
+        background: rgb(190,190,190);
+    }
+
+#export-display {
+    vertical-align: top;
+}
+
+#export {
+    height: 250px;
+}
+
+.focus-table {
+    border: 2px solid black;
+    border-radius: 10px;
+    padding: 12px;
+    background-color: white;
+}
+
+.icon {
+    width: 64px;
+}
+
+.pkmn-name {
+    font-weight: bold;
+    text-align: left;
+}
+
+.spacing {
+    padding: 5px 1em 5px 1em;
+}
+
+.spacing-minor {
+    padding: 2px 4px 1px 4px;
+}
