@@ -614,23 +614,11 @@ var trainers = {
 ]),
     "towertycoon": new TClass("Tower Tycoon", [
         ["Palmer 21", 0, [21,21], true],
-        ["Palmer 21 0", 1, [21,21], true],
-        ["Palmer 21 1", 2, [21,21], true],
-        ["Palmer 49", 3, [49,49], true],
-        ["Palmer 49 0", 4, [49,49], true],
-        ["Palmer 49 1", 5, [49,49], true],
-        ["Palmer 0", 6, [1,Infinity], true],
-        ["Palmer 1", 7, [1,Infinity], true]
+        ["Palmer 49", 1, [49,49], true]
     ],
     [
-        new Pool(["Palmer 21"], [21,21], 31, {"dragonite":[4,0], "milotic":[4,0], "rhyperior":[4,0]}, true),
-        new Pool(["Palmer 21 0"], [21,21], 31, {"dragonite":[4], "milotic":[4], "rhyperior":[4]}, true),
-        new Pool(["Palmer 21 1"], [21,21], 31, {"dragonite":[0], "milotic":[0], "rhyperior":[0]}, true),
-        new Pool(["Palmer 49"], [49,49], 31, {"heatran":[4,3], "regigigas":[4,3], "cresselia":[4,3]}, true),
-        new Pool(["Palmer 49 0"], [49,49], 31, {"heatran":[4], "regigigas":[4], "cresselia":[4]}, true),
-        new Pool(["Palmer 49 1"], [49,49], 31, {"heatran":[3], "regigigas":[3], "cresselia":[3]}, true),
-        new Pool(["Palmer 0"], [1,Infinity], 31, {"dragonite":[4], "milotic":[4], "rhyperior":[4], "heatran":[4], "regigigas":[4], "cresselia":[4]}, true),
-        new Pool(["Palmer 1"], [1,Infinity], 31, {"dragonite":[0], "milotic":[0], "rhyperior":[0], "heatran":[3], "regigigas":[3], "cresselia":[3]}, true)
+        new Pool(["Palmer 21"], [21,21], 31, {"dragonite":[0], "milotic":[0], "rhyperior":[0]}, true),
+        new Pool(["Palmer 49"], [49,49], 31, {"heatran":[3], "regigigas":[3], "cresselia":[3]}, true)
 ]),
     "arcadestar": new TClass("Arcade Star", [
         ["Dahlia 21", 0, [21,21], true],
@@ -662,7 +650,7 @@ var trainers = {
         ["Darach", 2, [1,Infinity]]
     ],
     [
-        new Pool(["Palmer"], [1,Infinity], 31, {"dragonite":[4,0], "milotic":[4,0], "rhyperior":[4,0], "heatran":[4,3], "regigigas":[4,3], "cresselia":[4,3]}),
+        new Pool(["Palmer"], [1,Infinity], 31, {"dragonite":[0], "milotic":[0], "rhyperior":[0], "heatran":[3], "regigigas":[3], "cresselia":[3]}),
         new Pool(["Dahlia"], [1,Infinity], 31, {"ludicolo":[0], "medicham":[0], "dusknoir":[0], "zapdos":[3], "blaziken":[3], "togekiss":[3]}),
         new Pool(["Darach"], [1,Infinity], 31, {"houndoom":[0,1], "entei":[2,3], "empoleon":[0,1,2,3], "staraptor":[0,1], "gallade":[2,3]})
 ])
