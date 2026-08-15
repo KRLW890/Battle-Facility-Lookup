@@ -1,37 +1,37 @@
-var calculateStat = function (pkmn, set, stat, iv) {
+var calculateStat = function (pkmn, set, stat, iv, limit) {
     level = 50;
     base = pkmnData[pkmn].stats[stat];
     ev = pkmnData[pkmn].sets[set].stats[stat];
     nature = pkmnData[pkmn].sets[set].nature;
     natureCalc = 1;
     if (stat == 1) {
-        if (nature == "Lonely" || nature == "Adamant" || nature == "Naughty" || nature == "Brave")
+        if (nature == "Lonely" || nature == "Adamant" || nature == "Naughty" || nature == "Brave" || limit == "max" && nature == "Random")
             natureCalc = 1.1;
-        if (nature == "Bold" || nature == "Modest" || nature == "Calm" || nature == "Timid")
+        if (nature == "Bold" || nature == "Modest" || nature == "Calm" || nature == "Timid" || limit == "min" && nature == "Random")
             natureCalc = 0.9;
     }
     else if (stat == 2) {
-        if (nature == "Bold" || nature == "Impish" || nature == "Lax" || nature == "Relaxed")
+        if (nature == "Bold" || nature == "Impish" || nature == "Lax" || nature == "Relaxed" || limit == "max" && nature == "Random")
             natureCalc = 1.1;
-        if (nature == "Lonely" || nature == "Mild" || nature == "Gentle" || nature == "Hasty")
+        if (nature == "Lonely" || nature == "Mild" || nature == "Gentle" || nature == "Hasty" || limit == "min" && nature == "Random")
             natureCalc = 0.9;
     }
     else if (stat == 3) {
-        if (nature == "Modest" || nature == "Mild" || nature == "Rash" || nature == "Quiet")
+        if (nature == "Modest" || nature == "Mild" || nature == "Rash" || nature == "Quiet" || limit == "max" && nature == "Random")
             natureCalc = 1.1;
-        if (nature == "Adamant" || nature == "Impish" || nature == "Careful" || nature == "Jolly")
+        if (nature == "Adamant" || nature == "Impish" || nature == "Careful" || nature == "Jolly" || limit == "min" && nature == "Random")
             natureCalc = 0.9;
     }
     else if (stat == 4) {
-        if (nature == "Calm" || nature == "Gentle" || nature == "Careful" || nature == "Sassy")
+        if (nature == "Calm" || nature == "Gentle" || nature == "Careful" || nature == "Sassy" || limit == "max" && nature == "Random")
             natureCalc = 1.1;
-        if (nature == "Naughty" || nature == "Lax" || nature == "Rash" || nature == "Naive")
+        if (nature == "Naughty" || nature == "Lax" || nature == "Rash" || nature == "Naive" || limit == "min" && nature == "Random")
             natureCalc = 0.9;
     }
     else if (stat == 5) {
-        if (nature == "Timid" || nature == "Hasty" || nature == "Jolly" || nature == "Naive")
+        if (nature == "Timid" || nature == "Hasty" || nature == "Jolly" || nature == "Naive" || limit == "max" && nature == "Random")
             natureCalc = 1.1;
-        if (nature == "Brave" || nature == "Relaxed" || nature == "Quiet" || nature == "Sassy")
+        if (nature == "Brave" || nature == "Relaxed" || nature == "Quiet" || nature == "Sassy" || limit == "min" && nature == "Random")
             natureCalc = 0.9;
     }
 
@@ -71,15 +71,8 @@ var checkForBossByStreak = function (streak) {
         document.getElementById("trainer-class").value = "Castle Valet";
     }
     document.getElementById("trainer-name").value = name;
-    /*
-    var gameId = "";
-    if (name == "Palmer" && document.getElementById("dp").checked)
-        gameId = " 0";
-    else if (name == "Palmer" && document.getElementById("pthgss").checked)
-        gameId = " 1";
-    */
 
-    return name; //+ " " + ((streak - 0) + 1) + gameId;
+    return name;
 };
 
 var checkForBossByName = function (name, type) {
@@ -129,23 +122,9 @@ var checkForBossByName = function (name, type) {
             ret.name += " " + streak;
         }
 
-        if (name.payload[1].split(" ")[0] == "Palmer") {
-            if (document.getElementById("dp").checked) {
-                ret.name += " 0";
-                ret.type = "Tower Tycoon";
-            }
-            else if (document.getElementById("pthgss").checked) {
-                ret.name += " 1";
-                ret.type = "Tower Tycoon";
-            }
-            else {
-                document.getElementById("hint").innerText = "Palmer always uses the first set for each Pokemon in DP, and the second set for each Pokemon in Pt/HGSS";
-                if (ret.type == "") ret.type = "Frontier Brain";
-            }
-        }
         // This will be ignored if a range was not set, because the type would have been set to "Frontier Brain" in that case.
         // This is desirable, because Darach has 4 Empoleon sets between his silver and gold print teams, which can make this message confusing if displaying all his teams.
-        else if (ret.type == "Castle Valet") {
+        if (ret.type == "Castle Valet") {
             document.getElementById("hint").innerText = "Darach will always use only the first sets, or only the second sets for each Pokemon; if you can confirm the set of one of his Pokemon, he won't mix them for the others.";
         }
 
