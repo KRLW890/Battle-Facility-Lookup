@@ -57,7 +57,10 @@ PkmnSet.prototype.getExport = function () {
             addSlash = true;
         }
     }
-    ret += "\n" + pkmnData[this.id].sets[this.set].nature + " Nature";
+    if (pkmnData[this.id].sets[this.set].nature.toLowerCase() == "random")
+        ret += "\nSerious Nature";
+    else
+        ret += "\n" + pkmnData[this.id].sets[this.set].nature + " Nature";
     if (this.maxIVs != 31) {
         ret += "\nIVs: ";
         for (var i = 0; i < 6; i++) {
@@ -225,10 +228,10 @@ PkmnSet.prototype.buildTable = function (id) {
     for (var i = 0; i < 6; i++) {
         statTable.rows[2].insertCell();
         statTable.rows[2].cells[i + 1].classList.add("spacing-minor");
-        statTable.rows[2].cells[i + 1].innerText = calculateStat(this.id, this.set, i, this.minIVs);
+        statTable.rows[2].cells[i + 1].innerText = calculateStat(this.id, this.set, i, this.minIVs, "min");
     }
     // If the min and max IV values are not equal, add another row to the stat table to show the range
-    if (this.minIVs != this.maxIVs) {
+    if (this.minIVs != this.maxIVs || pkmnData[this.id].sets[this.set].nature == "Random") {
         statTable.insertRow();
         statTable.rows[3].insertCell();
         statTable.rows[3].cells[0].classList.add("spacing-minor");
@@ -237,7 +240,7 @@ PkmnSet.prototype.buildTable = function (id) {
         for (var i = 0; i < 6; i++) {
             statTable.rows[3].insertCell();
             statTable.rows[3].cells[i + 1].classList.add("spacing-minor");
-            statTable.rows[3].cells[i + 1].innerText = calculateStat(this.id, this.set, i, this.maxIVs);
+            statTable.rows[3].cells[i + 1].innerText = calculateStat(this.id, this.set, i, this.maxIVs, "max");
         }
     }
     ret.rows[2].cells[1].appendChild(statTable);
