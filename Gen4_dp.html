@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Gen 4 Battle Frontier Lookup</title>
+</head>
+<link rel="stylesheet" type="text/css" href="style.css">
+<script src="utilities.js"></script>
+<script src="Gen4/pokemon_dp.js"></script>
+<script src="Gen4/trainers_dp.js"></script>
+<script src="Gen4/gen_specific_utilities_dp.js"></script>
+<script src="tree.js"></script>
+<script src="autocomplete.js"></script>
+<script src="PkmnSet.js"></script>
+<script src="lookupLinks.js"></script>
+<body>
+    <table id="main-table">
+        <tr>
+            <td colspan="4">
+                <label>Game: <select id="game" onchange="window.open(lookupLinks[this.value], target='_self');">
+                    <option selected value="0">DP</option>
+                    <option value="1">Pt/HGSS</option>
+                </select></label>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="4">
+                <label>Trainer class: <input type="text" id="trainer-class" autocomplete="off" /></label>
+                <label>Trainer name: <input type="text" id="trainer-name" autocomplete="off" /></label>
+                <label>Pokemon: <input type="text" id="pokemon" autocomplete="off" /></label>
+                <button id="search-button" onclick="search();">Search</button>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="4">
+                <label>Battle number: <input type="number" id="streak" /></label>
+                <button id="increment-streak" onclick="incrementStreak();">Increase Streak</button>
+                <button id="reset-streak" onclick="resetStreak();">Reset Streak</button>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="4" id="pokemon-error" class="error"></td>
+        </tr>
+        <tr>
+            <td colspan="4" id="trainer-class-error" class="error"></td>
+        </tr>
+        <tr>
+            <td colspan="4" id="range-error" class="error"></td>
+        </tr>
+        <tr>
+            <td colspan="4" id="hint"></td>
+        </tr>
+        <tr>
+            <td id="left-margin" rowspan="2"></td>
+            <td id="other-label" class="table-label">Other sets used by this trainer:</td>
+            <td id="main-container" rowspan="2"><div id="main-display"></div></td>
+            <td id="sd-label" class="table-label">Damage calc export:</td>
+            <td id="right-margin" rowspan="2"></td>
+        </tr>
+        <tr>
+            <td><div id="other-display"><table id="other-sets"></table></div></td>
+            <td id="export-display" class="spacing"><textarea id="export"></textarea><br /><button onclick="copyToClipboard(document.getElementById('export'));">Copy to clipboard</button></td>
+        </tr>
+    </table>
+
+    <ul id="autocomplete"></ul>
+</body>
+
+<script>
+    var pkmnTree = new Tree();
+    var classTree = new Tree();
+    var nameTree = new Tree();
+    Object.keys(pkmnData).forEach(function (pkmn, i) {
+        pkmnTree.add(pkmnData[pkmn].name, pkmn);
+        // setup set-specific IV data, to be filled in when going through the trainer pools
+        for (var j = 0; j < pkmnData[pkmn].sets.length; j++)
+            pkmnData[pkmn].sets[j].ivs = [-1, -1];
+    });
+    Object.keys(trainers).forEach(function (key) {
+        classTree.add(trainers[key].type, key);
+        for (var i = 0; i < trainers[key].names.length; i++) {
+            nameTree.add(trainers[key].names[i], [key, trainers[key].names[i]], trainers[key][convertName(trainers[key].names[i])].excludeFromSearch);
+            // Fill in set-specific IVs, based on which trainers have access to it
+            for (var j = 0; j < trainers[key].pools.length; j++) {
+                Object.keys(trainers[key].pools[j].pool).forEach(function (pkmn) {
+                    var temp = trainers[key].pools[j].pool[pkmn];
+                    for (var k = 0; k < temp.length; k++) {
+                        if (pkmnData[pkmn].sets[temp[k]].ivs[0] == -1) {
+                            pkmnData[pkmn].sets[temp[k]].ivs[0] = trainers[key].pools[j].ivs;
+                            pkmnData[pkmn].sets[temp[k]].ivs[1] = trainers[key].pools[j].ivs;
+                        }
+                        else {
+                            if (pkmnData[pkmn].sets[temp[k]].ivs[0] > trainers[key].pools[j].ivs)
+                                pkmnData[pkmn].sets[temp[k]].ivs[0] = trainers[key].pools[j].ivs;
+                            else if (pkmnData[pkmn].sets[temp[k]].ivs[1] < trainers[key].pools[j].ivs)
+                                pkmnData[pkmn].sets[temp[k]].ivs[1] = trainers[key].pools[j].ivs;
+                        }
+                    }
+                });
+            }
+        }
+    });
+
+    var currentSets = [];
+
+    var clearSets = function () {
+        document.getElementById("trainer-class-error").innerText = "";
+        document.getElementById("pokemon-error").innerText = "";
+        document.getElementById("range-error").innerText = "";
+        document.getElementById("hint").innerText = "";
+        hideAutocomplete();
+
+        for (var i = 0; i < currentSets.length; i++)
+            currentSets[i].destroyAll();
+        currentSets = [];
+        document.getElementById("main-display").innerHTML = "";
+        document.getElementById("other-sets").innerHTML = "";
+    };
+
+    var isInRange = function (streak, range) {
+        if (!streak || streak == "" || !((streak - 0) < Infinity))
+            return true;
+        return (streak >= range[0] && streak <= range[1]);
+    };
+
+    var getPoolByName = function (type, name, target) {
+        var ret = [];
+        // if there is no target Pokemon defined, this always returns everything; unused
+        var foundTarget = false;
+        if (target)
+            target = convertName(target);
+        else
+            foundTarget = true;
+        var pool = trainers[type].pools[trainers[type][convertName(name)].pool].pool;
+        Object.keys(pool).forEach(function (key) {
+            for (var i = 0; i < pool[key].length; i++) {
+                ret.push(new PkmnSet(key, pool[key][i], trainers[type].pools[trainers[type][convertName(name)].pool].ivs, name));
+            }
+            if (key == target)
+                foundTarget = true;
+        });
+
+        if (foundTarget)
+            return ret;
+        else
+            return [];
+    };
+
+    var getPoolsByClass = function (type, streak, target) {
+        ret = [];
+        // if there is no target Pokemon defined, this always returns everything
+        if (target)
+            target = convertName(target);
+        else
+            foundTarget = true;
+
+        if (!streak || streak == "")
+            streak = true;
+
+        for (var i = 0; i < trainers[type].pools.length; i++) {
+            if (streak === true || isInRange(streak, trainers[type].pools[i].range)) {
+                if (target)
+                    foundTarget = false;
+                temp = [];
+                pool = trainers[type].pools[i].pool;
+                Object.keys(pool).forEach(function (key) {
+                    for (var j = 0; j < pool[key].length; j++) {
+                        temp.push(new PkmnSet(key, pool[key][j], trainers[type].pools[i].ivs, trainers[type].pools[i].names));
+                    }
+                    if (key == target)
+                        foundTarget = true;
+                });
+
+                // If the target was found, add this pool to the ret value, skipping over duplicates. Otherwise throw out the current pool
+                if (foundTarget) {
+                    for (var j = 0; j < temp.length; j++) {
+                        for (var k = 0; k < ret.length; k++) {
+                            if (temp[j].id == ret[k].id) {
+                                // duplicate set found; skip this
+                                if (temp[j].set == ret[k].set) {
+                                    ret[k].addNames(trainers[type].pools[i].names);
+                                    ret[k].addIV(trainers[type].pools[i].ivs);
+                                    k = Infinity;
+                                }
+                            }
+                        }
+                        if (k != Infinity) {
+                            ret.push(temp[j]);
+                        }
+                    }
+                }
+            }
+        }
+
+        ret.sort((a, b) => a.dex - b.dex);
+        return ret;
+    };
+
+
+    var fillOtherSets = function () {
+        var table = document.getElementById("other-sets");
+        table.innerHTML = "";
+        for (var i = 0; i < currentSets.length; i++) {
+            if (i != 0) {
+                line = document.createElement("tr");
+                line.insertCell();
+                line.cells[0].colSpan = 5;
+                line.cells[0].appendChild(document.createElement("hr"));
+                table.appendChild(line);
+            }
+            currentSets[i].buildRows(i);
+            for (var j = 0; j < currentSets[i].rows.length; j++)
+                table.appendChild(currentSets[i].rows[j]);
+        }
+    };
+
+    var showSet = function (id) {
+        var mainDisplay = document.getElementById("main-display");
+        mainDisplay.innerHTML = "";
+        for (var i = 0; i < currentSets.length; i++) {
+            currentSets[i].destroyTable();
+        }
+        target = currentSets[id].id
+        for (var i = 0; i < currentSets.length; i++) {
+            if (currentSets[i].id == target) {
+                mainDisplay.appendChild(currentSets[i].buildTable(i));
+            }
+        }
+    };
+
+
+    document.getElementById("trainer-class").addEventListener("keyup", function (event) {
+        onKeyPressAC("trainer-class", event);
+    });
+    document.getElementById("trainer-name").addEventListener("keyup", function (event) {
+        onKeyPressAC("trainer-name", event);
+    });
+    document.getElementById("pokemon").addEventListener("keyup", function (event) {
+        onKeyPressAC("pokemon", event);
+    });
+    document.addEventListener("click", (event) => {
+        hideAutocomplete("", event.srcElement.id);
+        showAutocomplete(event.srcElement.id);
+    });
+    document.addEventListener("keyup", (event) => {
+        hideAutocomplete("", event.srcElement.id);
+    });
+
+    document.getElementById("streak").addEventListener("keyup", function (event) {
+        if (event.keyCode == 13)
+            search();
+    });
+
+    var search = function (trainerName) {
+        clearSets();
+
+        var boss = false;
+        var mainDisplay = document.getElementById("main-display");
+        var trainerClass = classTree.search(document.getElementById("trainer-class").value);
+        if (trainerName)
+            trainerName = nameTree.search(trainerName);
+        else
+            trainerName = nameTree.search(document.getElementById("trainer-name").value);
+
+        var bossData = checkForBossByName(trainerName, trainerClass);
+        if (bossData.isBoss) {
+            var trainerName = nameTree.search(bossData.name);
+            var trainerClass = classTree.search(bossData.type);
+        }
+
+        var pokemon = pkmnTree.search(document.getElementById("pokemon").value);
+        var streak = document.getElementById("streak").value;
+        // if streak is some invalid garbage data, standardize it.
+        if (!streak || !((streak - 0) < Infinity))
+            streak = "";
+
+        // if the trainer name is valid, find the pool of Pokemon available to that trainer. At this stage, the Pokemon species is ignored
+        if (trainerName.payload != undefined) {
+            // Make a note of the given trainer name does not match the given trainer class
+            if (trainerClass.payload != undefined && trainerName.payload[0] != trainerClass.payload) {
+                document.getElementById("trainer-class-error").innerText = "Note: " + trainerName.payload[1] + " is not a " + trainers[trainerClass.payload].type + ". Showing results for " + trainers[trainerName.payload[0]].type + " " + trainerName.payload[1] + ", instead.\n";
+                document.getElementById("trainer-class-error").innerText += trainers[trainerClass.payload].type + " names are:";
+                for (var i = 0; i < trainers[trainerClass.payload].names.length; i++) {
+                    if (i != 0)
+                        document.getElementById("trainer-class-error").innerText += ",";
+                    document.getElementById("trainer-class-error").innerText += " " + trainers[trainerClass.payload].names[i];
+                }
+            }
+
+            currentSets = getPoolByName(trainerName.payload[0], trainerName.payload[1]);
+
+            // Make a note if the given streak is outside the trainer's range
+            if (!isInRange(streak, trainers[trainerName.payload[0]][convertName(trainerName.payload[1])].range)) {
+                document.getElementById("range-error").innerText = "Note: " + trainers[trainerName.payload[0]].type + " " + trainerName.payload[1] + " should not appear at battle " + streak;
+                var range = trainers[trainerName.payload[0]][convertName(trainerName.payload[1])].range
+                document.getElementById("range-error").innerText += " (Usual range: " + range[0];
+                if (range[1] < Infinity)
+                    document.getElementById("range-error").innerText += "-" + range[1] + ")";
+                else
+                    document.getElementById("range-error").innerText += "+)";
+            }
+
+            // For any miscellaneous generation-specific modifications that need to happen
+            modifySets(currentSets);
+            fillOtherSets();
+        }
+        // if the trainer name is not valid, but the trainer class is, go through every pool for that trainer class. At this stage, the Pokemon species is ignored
+        else if (trainerClass.payload != undefined) {
+            currentSets = getPoolsByClass(trainerClass.payload, streak, pokemon.payload);
+
+            if (currentSets.length == 0) {
+                if (pokemon.payload != undefined && streak != "")
+                    document.getElementById("pokemon-error").innerText = "Note: There are no " + trainers[trainerClass.payload].type + "s that can be fought at battle " + streak + " that use " + pokemon.fullName() + ".";
+                else if (pokemon.payload != undefined)
+                    document.getElementById("pokemon-error").innerText = "Note: There are no " + trainers[trainerClass.payload].type + "s that can have " + pokemon.fullName() + ".";
+                else
+                    document.getElementById("pokemon-error").innerText = "Note: There are no " + trainers[trainerClass.payload].type + "s that can be fought at battle " + streak + ".";
+
+            }
+            else {
+                // For any miscellaneous generation-specific modifications that need to happen
+                modifySets(currentSets);
+                fillOtherSets();
+            }
+        }
+        // if only the Pokemon is filled out, get every set available to that Pokemon
+        else if (pokemon.payload != undefined) {
+            id = pokemon.payload;
+            for (var i = 0; i < pkmnData[id].sets.length; i++) {
+                currentSets.push(new PkmnSet(id, i));
+            }
+        }
+
+
+        // Once the current sets available to the trainer / class are filled out, go through and fully display all that match the selected Pokemon, if one was selected. If only the Pokemon was filled out, this will fill in every set.
+        // If this is a boss, show every set, instead of just the selected Pokemon
+        if (currentSets.length > 0 && pokemon && pokemon.payload != undefined || (!pokemon || !pokemon.payload) && currentSets.length <= 6) {
+            var id = undefined;
+            if (pokemon) id = pokemon.payload;
+            for (var i = 0; i < currentSets.length; i++) {
+                if (currentSets.length <= 6 && !id || currentSets[i].id == id) {
+                    mainDisplay.appendChild(currentSets[i].buildTable(i));
+                }
+            }
+        }
+
+        if (mainDisplay.innerText == "" && document.getElementById("pokemon-error").innerText == "" && pokemon && pokemon.payload != undefined) {
+            if (trainerName.payload != undefined) {
+                document.getElementById("pokemon-error").innerText = "Note: " + trainers[trainerName.payload[0]].type + " " + trainerName.payload[1] + " does not use " + pokemon.fullName() + ".";
+            }
+            else {
+                document.getElementById("pokemon-error").innerText = "Note: No movesets exist for " + pokemon.fullName() + ".";
+            }
+        }
+    };
+
+    var incrementStreak = function () {
+        clearSets();
+        document.getElementById("streak").value -= -1;
+        document.getElementById("trainer-class").value = "";
+        document.getElementById("trainer-name").value = "";
+        document.getElementById("pokemon").value = "";
+        var boss = checkForBossByStreak(document.getElementById("streak").value);
+        if (boss)
+            search(boss);
+        else
+            document.getElementById("trainer-name").select();
+    };
+    var resetStreak = function () {
+        clearSets();
+        document.getElementById("streak").value = 1;
+        document.getElementById("trainer-class").value = "";
+        document.getElementById("trainer-name").value = "";
+        document.getElementById("pokemon").value = "";
+        document.getElementById("trainer-name").select();
+    };
+
+    var displayExportable = function (id) {
+        textarea = document.getElementById("export");
+        textarea.value = currentSets[id].getExport();
+        copyToClipboard(textarea);
+    };
+
+</script>
+
+</html>
