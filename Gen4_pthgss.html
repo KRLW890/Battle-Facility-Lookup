@@ -5,14 +5,23 @@
 </head>
 <link rel="stylesheet" type="text/css" href="style.css">
 <script src="utilities.js"></script>
-<script src="Gen4/pokemon.js"></script>
-<script src="Gen4/trainers.js"></script>
-<script src="Gen4/gen_specific_utilities.js"></script>
+<script src="Gen4/pokemon_pthgss.js"></script>
+<script src="Gen4/trainers_pthgss.js"></script>
+<script src="Gen4/gen_specific_utilities_pthgss.js"></script>
 <script src="tree.js"></script>
 <script src="autocomplete.js"></script>
 <script src="PkmnSet.js"></script>
+<script src="lookupLinks.js"></script>
 <body>
     <table id="main-table">
+        <tr>
+            <td colspan="4">
+                <label>Game: <select id="game" onchange="window.open(lookupLinks[this.value], target='_self');">
+                    <option value="0">DP</option>
+                    <option selected value="1">Pt/HGSS</option>
+                </select></label>
+            </td>
+        </tr>
         <tr>
             <td colspan="4">
                 <table>
@@ -21,11 +30,6 @@
                         <td colspan="2"><label><input type="radio" id="tower" name="facility" checked /> Battle Tower</label></td>
                         <td colspan="2"><label><input type="radio" id="arcade" name="facility" /> Battle Arcade</label></td>
                         <td colspan="2"><label><input type="radio" id="castle" name="facility" /> Battle Castle</label></td>
-                    </tr>
-                    <tr>
-                        <td>Game: </td>
-                        <td colspan="3"><label><input type="radio" id="dp" name="game" /> DP</label></td>
-                        <td colspan="3"><label><input type="radio" id="pthgss" name="game" /> PtHGSS</label></td>
                     </tr>
                 </table>
             </td>
